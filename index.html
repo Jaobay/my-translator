@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DeepFlow Translator - AI Powered</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Sarabun', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', 'Sarabun', sans-serif; }
+        .spinner {
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            border-left-color: #3b82f6;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #475569; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-200 min-h-screen flex flex-col items-center py-10 px-4">
+
+    <div class="w-full max-w-4xl space-y-6">
+        
+        <!-- Header & Top Actions -->
+        <div class="flex flex-col sm:flex-row justify-between items-center gap-4 mb-4">
+            <div class="text-center sm:text-left">
+                <h1 class="text-3xl font-bold text-white flex items-center justify-center sm:justify-start gap-2">
+                    <i class="ph ph-translate text-brand-500"></i> DeepFlow
+                </h1>
+                <p class="text-slate-400 text-sm mt-1">AI-Powered Contextual Translation & Writing Assistant</p>
+            </div>
+            <!-- ปุ่มจัดการคีย์แบบปลอดภัย -->
+            <button id="changeKeyBtn" class="text-xs bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 px-3 py-1.5 rounded-lg transition flex items-center gap-1.5" title="Change or Clear Saved API Key">
+                <i class="ph ph-keyhole"></i> Change API Key (เปลี่ยนคีย์)
+            </button>
+        </div>
+
+        <!-- Main Workspace -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col md:flex-row">
+            
+            <!-- Left Panel: Input -->
+            <div class="flex-1 p-6 border-b md:border-b-0 md:border-r border-slate-800 relative flex flex-col justify-between">
+                <div>
+                    <!-- Language Selector & Controls -->
+                    <div class="flex items-center justify-between mb-4">
+                        <span id="sourceLangLabel" class="text-brand-500 font-semibold px-3 py-1 bg-brand-500/10 rounded-lg text-sm">Thai</span>
+                        <button id="swapBtn" class="p-2 rounded-full hover:bg-slate-800 transition-colors text-slate-400 hover:text-white" title="Swap Languages">
+                            <i class="ph ph-arrows-left-right text-lg"></i>
+                        </button>
+                        <span id="targetLangLabel" class="text-slate-400 font-semibold px-3 py-1 bg-slate-800 rounded-lg text-sm">English</span>
+                    </div>
+
+                    <!-- AI Polish Tool -->
+                    <div class="flex justify-end mb-2">
+                        <button id="polishBtn" class="text-amber-400 hover:text-amber-300 text-xs font-medium transition flex items-center gap-1 bg-amber-400/10 hover:bg-amber-400/20 px-3 py-1.5 rounded-lg border border-amber-400/20">
+                            <i class="ph ph-sparkle"></i> Polish Input เกลาภาษา ✨
+                        </button>
+                    </div>
+
+                    <textarea id="inputText" rows="8" class="w-full bg-transparent border-none text-xl resize-none focus:ring-0 placeholder-slate-600 outline-none text-white leading-relaxed" placeholder="พิมพ์ข้อความที่นี่... (Type something here...)"></textarea>
+                </div>
+                
+                <div class="flex justify-between items-center mt-4 pt-4 border-t border-slate-800">
+                    <button id="speakSourceBtn" class="p-2.5 rounded-full hover:bg-slate-800 text-slate-400 hover:text-white transition" title="Listen">
+                        <i class="ph ph-speaker-high text-xl"></i>
+                    </button>
+                    <button id="translateBtn" class="bg-brand-600 hover:bg-brand-500 text-white px-6 py-2.5 rounded-xl font-medium transition-all shadow-lg shadow-brand-500/20 flex items-center gap-2">
+                        <span>Translate แปลภาษา</span>
+                        <div id="loadingSpinner" class="spinner hidden"></div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right Panel: Smart Output -->
+            <div class="flex-1 p-6 bg-slate-900 flex flex-col justify-between relative min-h-[450px]">
+                <!-- Placeholder Screen -->
+                <div id="placeholderOutput" class="absolute inset-0 flex items-center justify-center text-slate-600 flex-col gap-3">
+                    <i class="ph ph-magic-wand text-5xl"></i>
+                    <p class="text-sm font-medium">ผลลัพธ์การแปลอย่างลึกซึ้งจะแสดงตรงนี้</p>
+                </div>
+
+                <!-- Actual Output Container (Hidden initially) -->
+                <div id="resultOutput" class="hidden flex flex-col space-y-5 h-[480px] overflow-y-auto pr-2">
+                    
+                    <!-- Head Information -->
+                    <div class="flex justify-between items-start gap-4">
+                        <div>
+                            <span id="posBadge" class="inline-block px-2.5 py-0.5 bg-indigo-500/20 text-indigo-300 text-xs font-semibold rounded border border-indigo-500/30 mb-2 uppercase tracking-wide">Noun</span>
+                            <h2 id="translatedText" class="text-2xl font-bold text-white leading-tight break-words">Translation text</h2>
+                        </div>
+                        <div class="flex gap-1.5 shrink-0">
+                            <button id="speakTargetBtn" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition" title="Listen">
+                                <i class="ph ph-speaker-high text-lg"></i>
+                            </button>
+                            <button id="copyBtn" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition" title="Copy to clipboard">
+                                <i class="ph ph-copy text-lg"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Breakdown Details -->
+                    <div class="space-y-4 text-sm border-t border-slate-800 pt-4">
+                        
+                        <!-- Meaning & Definition -->
+                        <div>
+                            <h3 class="text-slate-400 font-semibold mb-1 flex items-center gap-1.5"><i class="ph ph-book-open text-brand-500"></i> นิยามความหมาย (Meaning)</h3>
+                            <p id="meaningText" class="text-slate-200 leading-relaxed text-sm">Meaning goes here</p>
+                        </div>
+
+                        <!-- Real-life Examples -->
+                        <div>
+                            <h3 class="text-slate-400 font-semibold mb-2 flex items-center gap-1.5"><i class="ph ph-chat-centered-text text-brand-500"></i> ตัวอย่างการใช้งานจริง (Examples)</h3>
+                            <ul id="examplesList" class="space-y-2.5">
+                                <!-- Generated Dynamic Items -->
+                            </ul>
+                        </div>
+
+                        <!-- Smart Grammar / Tips -->
+                        <div class="bg-amber-500/10 border border-amber-500/20 rounded-xl p-3">
+                            <h3 class="text-amber-400 font-semibold mb-1 flex items-center gap-1.5"><i class="ph ph-lightbulb"></i> หลักการใช้เพิ่มเติม (Usage Tips)</h3>
+                            <p id="tipsText" class="text-amber-100/80 leading-relaxed text-xs">Grammar and context rules.</p>
+                        </div>
+
+                        <!-- AI Email & DM Generator -->
+                        <div class="pt-2">
+                            <button id="expandBtn" class="w-full bg-indigo-600/20 hover:bg-indigo-600/35 text-indigo-300 border border-indigo-500/30 py-2.5 rounded-xl flex items-center justify-center gap-2 transition font-medium text-xs">
+                                <i class="ph ph-sparkle"></i> Compose Email / Message (เขียนเมล์/แชท) ✨
+                            </button>
+                            <div id="expandedOutput" class="hidden mt-3 p-4 bg-slate-800/80 rounded-xl border border-slate-700 relative">
+                                <button id="copyExpandedBtn" class="absolute top-3 right-3 p-1.5 rounded-md bg-slate-700 text-slate-300 hover:text-white hover:bg-slate-600 transition" title="Copy"><i class="ph ph-copy"></i></button>
+                                <p id="expandedText" class="text-xs text-slate-200 whitespace-pre-line pr-6 leading-relaxed"></p>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification System -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-800 text-white px-4 py-2 rounded-full shadow-lg border border-slate-700 transform translate-y-20 opacity-0 transition-all duration-300 flex items-center gap-2 z-50">
+        <i class="ph ph-check-circle text-green-400"></i>
+        <span id="toastMsg">คัดลอกเรียบร้อย!</span>
+    </div>
+
+    <script>
+        // --- State & Safe API Configuration ---
+        let sourceLang = 'th';
+        
+        // ฟังก์ชันดึงและจัดการ API Key แบบปลอดภัยสูงสุด (จะไม่โดนดักจับโดย GitHub)
+        function getApiKey() {
+            let key = localStorage.getItem('gemini_api_key');
+            if (!key) {
+                key = prompt("กรุณาใส่ Gemini API Key ของคุณเพื่อเริ่มต้นใช้งาน (ระบบจะเซฟไว้ในเครื่องนี้อย่างปลอดภัย):");
+                if (key && key.trim() !== "") {
+                    key = key.trim();
+                    localStorage.setItem('gemini_api_key', key);
+                } else {
+                    alert("หากไม่มี API Key ระบบแปลภาษาจะไม่สามารถทำงานได้ครับ");
+                }
+            }
+            return key;
+        }
+
+        // --- DOM Elements ---
+        const inputText = document.getElementById('inputText');
+        const translateBtn = document.getElementById('translateBtn');
+        const swapBtn = document.getElementById('swapBtn');
+        const sourceLangLabel = document.getElementById('sourceLangLabel');
+        const targetLangLabel = document.getElementById('targetLangLabel');
+        const loadingSpinner = document.getElementById('loadingSpinner');
+        const placeholderOutput = document.getElementById('placeholderOutput');
+        const resultOutput = document.getElementById('resultOutput');
+        
+        // Output DOMs
+        const translatedTextEl = document.getElementById('translatedText');
+        const posBadgeEl = document.getElementById('posBadge');
+        const meaningTextEl = document.getElementById('meaningText');
+        const examplesListEl = document.getElementById('examplesList');
+        const tipsTextEl = document.getElementById('tipsText');
+        
+        // Control DOMs
+        const copyBtn = document.getElementById('copyBtn');
+        const speakSourceBtn = document.getElementById('speakSourceBtn');
+        const speakTargetBtn = document.getElementById('speakTargetBtn');
+        const toast = document.getElementById('toast');
+        const toastMsg = document.getElementById('toastMsg');
+        const changeKeyBtn = document.getElementById('changeKeyBtn');
+        
+        // AI Dynamic DOMs
+        const polishBtn = document.getElementById('polishBtn');
+        const expandBtn = document.getElementById('expandBtn');
+        const expandedOutput = document.getElementById('expandedOutput');
+        const copyExpandedBtn = document.getElementById('copyExpandedBtn');
+
+        // --- Core Translation Logic ---
+
+        // ปุ่มเปลี่ยน/ล้างคีย์ความจำเครื่อง
+        changeKeyBtn.addEventListener('click', () => {
+            const currentKey = localStorage.getItem('gemini_api_key') || '';
+            const newKey = prompt("ใส่ Gemini API Key ชุดใหม่ที่ต้องการเปลี่ยน:", currentKey);
+            if (newKey !== null) {
+                if (newKey.trim() === "") {
+                    localStorage.removeItem('gemini_api_key');
+                    showToast("ล้างค่า API Key เดิมออกแล้ว", true);
+                } else {
+                    localStorage.setItem('gemini_api_key', newKey.trim());
+                    showToast("✨ อัปเดต API Key ชุดใหม่แล้ว!");
+                }
+            }
+        });
+
+        // ระบบเปลี่ยนฝั่งภาษา
+        swapBtn.addEventListener('click', () => {
+            sourceLang = sourceLang === 'th' ? 'en' : 'th';
+            if (sourceLang === 'th') {
+                sourceLangLabel.textContent = 'Thai';
+                sourceLangLabel.className = 'text-brand-500 font-semibold px-3 py-1 bg-brand-500/10 rounded-lg text-sm';
+                targetLangLabel.textContent = 'English';
+                targetLangLabel.className = 'text-slate-400 font-semibold px-3 py-1 bg-slate-800 rounded-lg text-sm';
+                inputText.placeholder = 'พิมพ์ข้อความที่นี่...';
+            } else {
+                sourceLangLabel.textContent = 'English';
+                sourceLangLabel.className = 'text-brand-500 font-semibold px-3 py-1 bg-brand-500/10 rounded-lg text-sm';
+                targetLangLabel.textContent = 'Thai';
+                targetLangLabel.className = 'text-slate-400 font-semibold px-3 py-1 bg-slate-800 rounded-lg text-sm';
+                inputText.placeholder = 'Type something here...';
+            }
+            if (translatedTextEl.textContent && !resultOutput.classList.contains('hidden')) {
+                const temp = inputText.value;
+                inputText.value = translatedTextEl.textContent;
+                processTranslation();
+            }
+        });
+
+        // ฟังก์ชันดึง API + จัดการ Exponential Backoff
+        async function fetchWithRetry(payload, retries = 5) {
+            const currentApiKey = getApiKey();
+            if (!currentApiKey) throw new Error("Missing API Key");
+
+            const model = "gemini-2.5-flash-preview-09-2025";
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${currentApiKey}`;
+            const delays = [1000, 2000, 4000, 8000, 16000];
+            
+            for (let i = 0; i < retries; i++) {
+                try {
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
+                    return await response.json();
+                } catch (error) {
+                    if (i === retries - 1) throw error;
+                    console.log(`Retrying API Connection... (${i+1})`);
+                    await new Promise(res => setTimeout(res, delays[i]));
+                }
+            }
+        }
+
+        // ฟังก์ชันหลักรันการแปลเชิงลึก
+        async function processTranslation() {
+            const text = inputText.value.trim();
+            if (!text) return;
+
+            translateBtn.disabled = true;
+            loadingSpinner.classList.remove('hidden');
+            translateBtn.querySelector('span').textContent = 'Translating...';
+
+            const fromLang = sourceLang === 'th' ? 'Thai' : 'English';
+            const toLang = sourceLang === 'th' ? 'English' : 'Thai';
+
+            const prompt = `Translate the following text from ${fromLang} to ${toLang}. Text: "${text}"`;
+            const systemInstruction = `You are an elite, native-level translator. 
+            Translate the input in a highly natural, fluent, and contextual tone. No rigid word-by-word outputs.
+            Never return any profanity or offensive text.
+            You MUST respond with valid JSON matching this schema exactly. Provide meanings, 2-3 contextual examples, and useful grammar usage tips.`;
+
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }],
+                systemInstruction: { parts: [{ text: systemInstruction }] },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            translation: { type: "STRING" },
+                            partOfSpeech: { type: "STRING" },
+                            meaning: { type: "STRING" },
+                            examples: {
+                                type: "ARRAY",
+                                items: {
+                                    type: "OBJECT",
+                                    properties: {
+                                        sentence: { type: "STRING" },
+                                        translation: { type: "STRING" }
+                                    }
+                                }
+                            },
+                            tips: { type: "STRING" }
+                        },
+                        required: ["translation", "partOfSpeech", "meaning", "examples", "tips"]
+                    }
+                }
+            };
+
+            try {
+                const result = await fetchWithRetry(payload);
+                if (result.candidates && result.candidates[0].content.parts[0].text) {
+                    const responseText = result.candidates[0].content.parts[0].text;
+                    const data = JSON.parse(responseText);
+                    renderOutput(data);
+                } else {
+                    throw new Error("Invalid API payload returned.");
+                }
+            } catch (error) {
+                console.error("Translation logic error:", error);
+                showToast("ระบบขัดข้อง คีย์ผิด/หมดอายุ หรือเครือข่ายพัง กรุณาเช็กคีย์ของมึงนะ", true);
+            } finally {
+                translateBtn.disabled = false;
+                loadingSpinner.classList.add('hidden');
+                translateBtn.querySelector('span').textContent = 'Translate';
+            }
+        }
+
+        // อัปเดตข้อมูลสู่โครงสร้าง Box UI
+        function renderOutput(data) {
+            placeholderOutput.classList.add('hidden');
+            resultOutput.classList.remove('hidden');
+            expandedOutput.classList.add('hidden'); 
+
+            translatedTextEl.textContent = data.translation;
+            posBadgeEl.textContent = data.partOfSpeech || 'Phrase';
+            meaningTextEl.textContent = data.meaning;
+            tipsTextEl.textContent = data.tips || 'ไม่มีทริคพิเศษ ใช้งานได้ทันที';
+
+            examplesListEl.innerHTML = '';
+            if (data.examples && data.examples.length > 0) {
+                data.examples.forEach(ex => {
+                    const li = document.createElement('li');
+                    li.className = 'bg-slate-800/60 p-3 rounded-lg border border-slate-700/40 hover:border-brand-500/30 transition-all';
+                    li.innerHTML = `
+                        <p class="text-slate-200 font-medium break-words">${ex.sentence}</p>
+                        <p class="text-slate-400 text-xs mt-1.5 break-words">${ex.translation}</p>
+                    `;
+                    examplesListEl.appendChild(li);
+                });
+            } else {
+                examplesListEl.innerHTML = '<li class="text-slate-500 italic">No examples available.</li>';
+            }
+        }
+
+        // --- Interaction Event Listeners ---
+        translateBtn.addEventListener('click', processTranslation);
+
+        inputText.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                processTranslation();
+            }
+        });
+
+        copyBtn.addEventListener('click', () => {
+            const textToCopy = translatedTextEl.textContent;
+            if (!textToCopy || textToCopy === 'Translation text') return;
+
+            const textArea = document.createElement("textarea");
+            textArea.value = textToCopy;
+            document.body.appendChild(textArea);
+            textArea.select();
+            try {
+                document.execCommand('copy');
+                showToast('คัดลอกลงคลิปบอร์ดแล้ว!');
+            } catch (err) {
+                showToast('ก๊อปปี้ไม่ได้ว่ะมึง คลุมดำเอาละกัน', true);
+            }
+            document.body.removeChild(textArea);
+        });
+
+        // ระบบ Text-To-Speech
+        function speak(text, lang) {
+            if (!text) return;
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = lang === 'th' ? 'th-TH' : 'en-US';
+            utterance.rate = 0.95;
+            window.speechSynthesis.speak(utterance);
+        }
+
+        speakSourceBtn.addEventListener('click', () => speak(inputText.value, sourceLang));
+        speakTargetBtn.addEventListener('click', () => speak(translatedTextEl.textContent, sourceLang === 'th' ? 'en' : 'th'));
+
+        // Toast Popup
+        let toastTimeout;
+        function showToast(msg, isError = false) {
+            toastMsg.textContent = msg;
+            const icon = toast.querySelector('i');
+            if (isError) {
+                icon.className = 'ph ph-warning-circle text-red-400';
+                toast.className = toast.className.replace(/border-[a-z0-9/-]+/g, 'border-red-900');
+            } else {
+                icon.className = 'ph ph-check-circle text-green-400';
+                toast.className = toast.className.replace(/border-[a-z0-9/-]+/g, 'border-slate-700');
+            }
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => toast.classList.add('translate-y-20', 'opacity-0'), 3000);
+        }
+
+        // --- Gemini LLM Extra Writing Features ---
+        async function fetchGeminiText(prompt, systemPrompt) {
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] }
+            };
+            const result = await fetchWithRetry(payload);
+            if (result.candidates && result.candidates[0].content.parts[0].text) {
+                return result.candidates[0].content.parts[0].text;
+            }
+            throw new Error("Unable to fetch standard response");
+        }
+
+        // 1. ✨ Polish Text 
+        polishBtn.addEventListener('click', async () => {
+            const text = inputText.value.trim();
+            if (!text) {
+                showToast("พิมพ์อะไรมาก่อนค่อยเกลาสิ!", true);
+                return;
+            }
+            const originalHtml = polishBtn.innerHTML;
+            polishBtn.innerHTML = '<i class="spinner inline-block w-3.5 h-3.5 border-2 border-amber-400 border-l-transparent rounded-full animate-spin"></i> Polishing...';
+            polishBtn.disabled = true;
+
+            try {
+                const lang = sourceLang === 'th' ? 'Thai' : 'English';
+                const prompt = `Review the following ${lang} text. Correct typos, grammatical errors, and refine phrasing to sound natural and native. Return ONLY the edited text.\n\nText: "${text}"`;
+                const polishedText = await fetchGeminiText(prompt, "You are a professional editor.");
+                inputText.value = polishedText.trim();
+                showToast("✨ เกลาข้อความของคุณให้สลวยเรียบร้อย!");
+            } catch (err) {
+                console.error(err);
+                showToast("การเรียก API ล้มเหลว เช็กคีย์ของมึงด้วย", true);
+            } finally {
+                polishBtn.innerHTML = originalHtml;
+                polishBtn.disabled = false;
+            }
+        });
+
+        // 2. ✨ Compose Email 
+        expandBtn.addEventListener('click', async () => {
+            const text = translatedTextEl.textContent;
+            if (!text || text === 'Translation text') {
+                showToast("แปลภาษาให้มีผลลัพธ์ก่อนนะเพื่อน!", true);
+                return;
+            }
+            const originalHtml = expandBtn.innerHTML;
+            expandBtn.innerHTML = '<i class="spinner inline-block w-3.5 h-3.5 border-2 border-indigo-400 border-l-transparent rounded-full animate-spin"></i> Writing...';
+            expandBtn.disabled = true;
+            expandedOutput.classList.add('hidden');
+
+            try {
+                const lang = sourceLang === 'th' ? 'English' : 'Thai';
+                const prompt = `Draft a concise, polite, and professional email or business message in ${lang} based directly on the following key point. Return ONLY the main text body (No subject headers).\n\nKey Point: "${text}"`;
+                const message = await fetchGeminiText(prompt, "You are a high-level copywriting and business communication assistant.");
+                document.getElementById('expandedText').textContent = message.trim();
+                expandedOutput.classList.remove('hidden');
+                
+                setTimeout(() => {
+                    expandedOutput.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }, 100);
+            } catch (err) {
+                console.error(err);
+                showToast("ไม่สามารถสร้างแบบร่างข้อความได้", true);
+            } finally {
+                expandBtn.innerHTML = originalHtml;
+                expandBtn.disabled = false;
+            }
+        });
+
+        // คัดลอกแบบร่าง
+        copyExpandedBtn.addEventListener('click', () => {
+            const textToCopy = document.getElementById('expandedText').textContent;
+            if (!textToCopy) return;
+            const textArea = document.createElement("textarea");
+            textArea.value = textToCopy;
+            document.body.appendChild(textArea);
+            textArea.select();
+            try {
+                document.execCommand('copy');
+                showToast('✨ คัดลอกข้อความร่างแล้ว!');
+            } catch (err) {
+                showToast('คัดลอกไม่ได้ คลุมดำเอาเลยครับ', true);
+            }
+            document.body.removeChild(textArea);
+        });
+    </script>
+</body>
+</html>
